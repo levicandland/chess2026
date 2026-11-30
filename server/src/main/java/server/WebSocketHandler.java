@@ -10,6 +10,7 @@ import model.GameData;
 import org.jetbrains.annotations.NotNull;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
+import websocket.messages.LoadGameMessage;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
@@ -84,6 +85,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             //stop
             return;
         }
-
+        //get message
+        LoadGameMessage loadGame = new LoadGameMessage(gameData.game());
+        String loadGameJson = new Gson().toJson(loadGame);
+        //send message
+        wsMessageContext.send(loadGameJson);
     }
 }
