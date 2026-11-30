@@ -6,6 +6,7 @@ import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
 import io.javalin.websocket.*;
 import model.AuthData;
+import model.GameData;
 import org.jetbrains.annotations.NotNull;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
@@ -63,13 +64,26 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         AuthData authData = authDAO.getAuthToken(authToken);
         if (authData == null) {
             //error message
-            ErrorMessage error = new ErrorMessage("Error: unauthorized");
+            ErrorMessage authError = new ErrorMessage("Error: unauthorized");
             //package message
-            String json = new Gson().toJson(error);
+            String authJson = new Gson().toJson(authError);
             //send message
-            wsMessageContext.send(json);
+            wsMessageContext.send(authJson);
             //stop
             return;
         }
+        //get game
+        GameData gameData = gameDAO.getGameData(command.getGameID());
+        if (gameData == null) {
+            //error message
+            ErrorMessage gameError = new ErrorMessage("Error: game not found");
+            //package message
+            String gameJson = new Gson().toJson(gameError);
+            //send message
+            wsMessageContext.send(gameJson);
+            //stop
+            return;
+        }
+
     }
 }
