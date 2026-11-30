@@ -1,11 +1,23 @@
 package server;
 
 import com.google.gson.Gson;
+import dataaccess.AuthDAO;
+import dataaccess.GameDAO;
 import io.javalin.websocket.*;
 import org.jetbrains.annotations.NotNull;
 import websocket.commands.UserGameCommand;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
+
+    private final AuthDAO authDAO;
+    private final GameDAO gameDAO;
+
+    public WebSocketHandler (AuthDAO authDAO, GameDAO gameDAO) {
+        //make this parameter mine
+        this.gameDAO = gameDAO;
+        this.authDAO = authDAO;
+    }
+
     @Override
     public void handleClose(@NotNull WsCloseContext wsCloseContext) throws Exception {
 
@@ -23,7 +35,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         //turn text into java object
         UserGameCommand command = new Gson().fromJson(json, UserGameCommand.class);
         switch(command.getCommandType()) {
-            case CONNECT -> connect();
+            case CONNECT -> connect(command, wsMessageContext);
             case MAKE_MOVE -> makeMove();
             case LEAVE -> leave();
             case RESIGN -> resign();
@@ -42,7 +54,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     }
 
-    private void connect() {
+    private void connect(UserGameCommand command, WsMessageContext wsMessageContext) {
 
     }
 }

@@ -39,7 +39,7 @@ public class Server {
             GameHandler myGameHandler = new GameHandler(myGameService);
 
             //create waiter for websocket
-            WebSocketHandler myWebSocketHandler = new WebSocketHandler();
+            WebSocketHandler myWebSocketHandler = new WebSocketHandler(myAuthDAO, myGameDAO);
 
             //instruct restaurant host to send respective requests to right waiter
             javalin.delete("/db", myClearHandler::clear);
