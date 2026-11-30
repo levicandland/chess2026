@@ -1,7 +1,9 @@
 package server;
 
+import com.google.gson.Gson;
 import io.javalin.websocket.*;
 import org.jetbrains.annotations.NotNull;
+import websocket.commands.UserGameCommand;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
     @Override
@@ -16,6 +18,31 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     @Override
     public void handleMessage(@NotNull WsMessageContext wsMessageContext) throws Exception {
+        //get text
+        String json = wsMessageContext.message();
+        //turn text into java object
+        UserGameCommand command = new Gson().fromJson(json, UserGameCommand.class);
+        switch(command.getCommandType()) {
+            case CONNECT -> connect();
+            case MAKE_MOVE -> makeMove();
+            case LEAVE -> leave();
+            case RESIGN -> resign();
+        }
+    }
+
+    private void resign() {
+
+    }
+
+    private void leave() {
+
+    }
+
+    private void makeMove() {
+
+    }
+
+    private void connect() {
 
     }
 }
