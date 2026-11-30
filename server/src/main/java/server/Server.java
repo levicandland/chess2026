@@ -38,6 +38,9 @@ public class Server {
             GameService myGameService = new GameService(myAuthDAO, myGameDAO);
             GameHandler myGameHandler = new GameHandler(myGameService);
 
+            //create waiter for websocket
+            WebSocketHandler myWebSocketHandler = new WebSocketHandler();
+
             //instruct restaurant host to send respective requests to right waiter
             javalin.delete("/db", myClearHandler::clear);
             javalin.post("/user", myUserHandler::register);
@@ -46,6 +49,11 @@ public class Server {
             javalin.post("/game", myGameHandler::createGame);
             javalin.get("/game", myGameHandler::listGames);
             javalin.put("/game", myGameHandler::joinGame);
+            javalin.ws("/ws", ws -> {
+                ws.onConnect(myWebSocketHandler);
+                ws.onMessage(myWebSocketHandler);
+                ws.onClose(myWebSocketHandler);
+            });
         }
         catch (DataAccessException dAE) {
             throw new RuntimeException("failed to set up MySQL database", dAE);
