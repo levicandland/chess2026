@@ -2,8 +2,10 @@ package server;
 
 import com.google.gson.Gson;
 import dataaccess.AuthDAO;
+import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
 import io.javalin.websocket.*;
+import model.AuthData;
 import org.jetbrains.annotations.NotNull;
 import websocket.commands.UserGameCommand;
 
@@ -54,7 +56,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     }
 
-    private void connect(UserGameCommand command, WsMessageContext wsMessageContext) {
-
+    private void connect(UserGameCommand command, WsMessageContext wsMessageContext) throws DataAccessException {
+        //get the authToken from the command
+        String authToken = command.getAuthToken();
+        AuthData authData = authDAO.getAuthToken(authToken);
+        if (authData == null) { }
     }
 }
