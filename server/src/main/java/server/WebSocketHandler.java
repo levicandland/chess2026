@@ -8,6 +8,7 @@ import io.javalin.websocket.*;
 import model.AuthData;
 import org.jetbrains.annotations.NotNull;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
@@ -60,6 +61,15 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         //get the authToken from the command
         String authToken = command.getAuthToken();
         AuthData authData = authDAO.getAuthToken(authToken);
-        if (authData == null) { }
+        if (authData == null) {
+            //error message
+            ErrorMessage error = new ErrorMessage("Error: unauthorized");
+            //package message
+            String json = new Gson().toJson(error);
+            //send message
+            wsMessageContext.send(json);
+            //stop
+            return;
+        }
     }
 }
