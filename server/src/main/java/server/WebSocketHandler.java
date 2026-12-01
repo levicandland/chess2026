@@ -50,7 +50,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                 case CONNECT -> connect(command, wsMessageContext);
                 case MAKE_MOVE -> makeMove();
                 case LEAVE -> leave(command, wsMessageContext);
-                case RESIGN -> resign();
+                case RESIGN -> resign(command, wsMessageContext);
             }
         } catch (Exception e) {
             //error message
@@ -78,8 +78,31 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         return gameData;
     }
 
-    private void resign() {
-
+    private void resign(UserGameCommand command, WsMessageContext wsMessageContext)
+            throws UnauthorizedException, DataAccessException, BadRequestException, IOException {
+        //get auth
+        AuthData authData = getAuthData(command.getAuthToken());
+        //get game
+        GameData gameData = getGameData(command.getGameID());
+        //Get username
+        String username = authData.username();
+        //if observer
+        if (!username.equals(gameData.whiteUsername())
+                && !username.equals(gameData.blackUsername())) {
+            throw new BadRequestException("cannot resign as observer");
+        }
+        //is game already over?
+        if (gameData.game().isGameOver()) {
+            throw new BadRequestException("game is over");
+        }
+        //end game
+        gameData.game().setGameOver(true);
+        //update gameData
+        gameDAO.updateGame(gameData);
+        //notify
+        NotificationMessage notification = new NotificationMessage(username + "resigned");
+        //broadcast
+        connections.broadcast(gameData.gameID(), null, notification);
     }
 
     private void leave(UserGameCommand command, WsMessageContext wsMessageContext) throws UnauthorizedException, DataAccessException, BadRequestException, IOException {
