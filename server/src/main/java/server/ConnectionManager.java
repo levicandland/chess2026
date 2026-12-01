@@ -50,6 +50,9 @@ public class ConnectionManager {
             if (session == excludeSession){
                 continue;
             }
+            if (!session.isOpen()) {
+                continue;
+            }
             // pick up the phone and broadcast
             session.getRemote().sendString(json);
         }

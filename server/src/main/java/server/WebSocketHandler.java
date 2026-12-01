@@ -11,11 +11,15 @@ import org.jetbrains.annotations.NotNull;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
+
+import java.io.IOException;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
     private final AuthDAO authDAO;
     private final GameDAO gameDAO;
+    private final ConnectionManager connections = new ConnectionManager();
 
     public WebSocketHandler (AuthDAO authDAO, GameDAO gameDAO) {
         //make this parameter mine
@@ -59,7 +63,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
 
     }
 
-    private void connect(UserGameCommand command, WsMessageContext wsMessageContext) throws DataAccessException {
+    private void connect(UserGameCommand command, WsMessageContext wsMessageContext) throws DataAccessException, IOException {
         //get the authToken from the command
         String authToken = command.getAuthToken();
         AuthData authData = authDAO.getAuthToken(authToken);
@@ -85,6 +89,25 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             //stop
             return;
         }
+        //seat player at game table
+        connections.add(command.getGameID(), wsMessageContext.session);
+        //Get username
+        String username = authData.username();
+        //Determine role of said player
+        String role;
+        if (username.equals(gameData.whiteUsername())) {
+            role = "white";
+        }
+        else if (username.equals(gameData.blackUsername())) {
+            role = "black";
+        }
+        else {
+            role = "observer";
+        }
+        //build notificationMessage
+        NotificationMessage notification = new NotificationMessage(username + " joined as " + role);
+        //broadcast
+        connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
         //get message
         LoadGameMessage loadGame = new LoadGameMessage(gameData.game());
         String loadGameJson = new Gson().toJson(loadGame);
