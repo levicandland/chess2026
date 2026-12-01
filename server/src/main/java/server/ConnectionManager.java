@@ -22,4 +22,14 @@ public class ConnectionManager {
         table.add(session);
     }
 
+    public void remove (Integer gameID, Session session) {
+        //find table at gameID on chart
+        Set<Session> table = connections.get(gameID);
+        //if there's a table...
+        if (table != null) {
+            //remove this person from the table
+            table.remove(session);
+        }
+    }
+
 }
