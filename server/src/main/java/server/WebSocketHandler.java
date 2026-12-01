@@ -8,6 +8,8 @@ import io.javalin.websocket.*;
 import model.AuthData;
 import model.GameData;
 import org.jetbrains.annotations.NotNull;
+import service.BadRequestException;
+import service.UnauthorizedException;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -43,52 +45,78 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String json = wsMessageContext.message();
         //turn text into java object
         UserGameCommand command = new Gson().fromJson(json, UserGameCommand.class);
-        switch(command.getCommandType()) {
-            case CONNECT -> connect(command, wsMessageContext);
-            case MAKE_MOVE -> makeMove();
-            case LEAVE -> leave();
-            case RESIGN -> resign();
+        try {
+            switch(command.getCommandType()) {
+                case CONNECT -> connect(command, wsMessageContext);
+                case MAKE_MOVE -> makeMove();
+                case LEAVE -> leave(command, wsMessageContext);
+                case RESIGN -> resign();
+            }
+        } catch (Exception e) {
+            //error message
+            ErrorMessage error = new ErrorMessage("Error: " + e.getMessage());
+            //package message
+            String errorJson = new Gson().toJson(error);
+            //send message
+            wsMessageContext.send(errorJson);
         }
+    }
+
+    private AuthData getAuthData (String authToken) throws UnauthorizedException, DataAccessException {
+        AuthData authData = authDAO.getAuthToken(authToken);
+        if (authData == null) {
+            throw new UnauthorizedException("unauthorized");
+        }
+        return authData;
+    }
+
+    private GameData getGameData (int gameID) throws BadRequestException, DataAccessException {
+        GameData gameData = gameDAO.getGameData(gameID);
+        if (gameData == null) {
+            throw new BadRequestException("game not found");
+        }
+        return gameData;
     }
 
     private void resign() {
 
     }
 
-    private void leave() {
-
+    private void leave(UserGameCommand command, WsMessageContext wsMessageContext) throws UnauthorizedException, DataAccessException, BadRequestException, IOException {
+        //get auth
+        AuthData authData = getAuthData(command.getAuthToken());
+        //get game
+        GameData gameData = getGameData(command.getGameID());
+        //Get username
+        String username = authData.username();
+        //update game
+        if (username.equals(gameData.whiteUsername())) {
+            GameData updatedGame = new GameData(gameData.gameID(), null,
+                    gameData.blackUsername(), gameData.gameName(), gameData.game());
+            gameDAO.updateGame(updatedGame);
+        }
+        else if (username.equals(gameData.blackUsername())) {
+            GameData updatedGame = new GameData(gameData.gameID(), gameData.whiteUsername(),
+                    null, gameData.gameName(), gameData.game());
+            gameDAO.updateGame(updatedGame);
+        }
+        //remove from chart
+        connections.remove(gameData.gameID(), wsMessageContext.session);
+        //notification
+        NotificationMessage notification = new NotificationMessage(username + "left the game");
+        //broadcast
+        connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
     }
 
     private void makeMove() {
 
     }
 
-    private void connect(UserGameCommand command, WsMessageContext wsMessageContext) throws DataAccessException, IOException {
-        //get the authToken from the command
-        String authToken = command.getAuthToken();
-        AuthData authData = authDAO.getAuthToken(authToken);
-        if (authData == null) {
-            //error message
-            ErrorMessage authError = new ErrorMessage("Error: unauthorized");
-            //package message
-            String authJson = new Gson().toJson(authError);
-            //send message
-            wsMessageContext.send(authJson);
-            //stop
-            return;
-        }
+    private void connect(UserGameCommand command, WsMessageContext wsMessageContext) throws DataAccessException, IOException, UnauthorizedException, BadRequestException {
+        //get auth
+        AuthData authData = getAuthData(command.getAuthToken());
         //get game
-        GameData gameData = gameDAO.getGameData(command.getGameID());
-        if (gameData == null) {
-            //error message
-            ErrorMessage gameError = new ErrorMessage("Error: game not found");
-            //package message
-            String gameJson = new Gson().toJson(gameError);
-            //send message
-            wsMessageContext.send(gameJson);
-            //stop
-            return;
-        }
+        GameData gameData = getGameData(command.getGameID());
         //seat player at game table
         connections.add(command.getGameID(), wsMessageContext.session);
         //Get username
