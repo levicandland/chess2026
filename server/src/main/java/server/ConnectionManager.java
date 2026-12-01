@@ -10,4 +10,16 @@ public class ConnectionManager {
 
     private final Map<Integer, Set<Session>> connections = new ConcurrentHashMap<>();
 
+    public void add (Integer gameID, Session session) {
+        //find table at gameID on chart
+        Set<Session> table = connections.get(gameID);
+        //if not table yet, make a new one and put it on the chart
+        if (table == null) {
+            table = ConcurrentHashMap.newKeySet();
+            connections.put(gameID, table);
+        }
+        //seat this person on the table
+        table.add(session);
+    }
+
 }
