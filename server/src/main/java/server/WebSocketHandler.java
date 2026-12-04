@@ -1,5 +1,7 @@
 package server;
 
+import chess.ChessGame;
+import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
@@ -10,12 +12,16 @@ import model.GameData;
 import org.jetbrains.annotations.NotNull;
 import service.BadRequestException;
 import service.UnauthorizedException;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 
 import java.io.IOException;
+
+import static chess.ChessGame.TeamColor.BLACK;
+import static chess.ChessGame.TeamColor.WHITE;
 
 public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsCloseHandler {
 
@@ -45,10 +51,13 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String json = wsMessageContext.message();
         //turn text into java object
         UserGameCommand command = new Gson().fromJson(json, UserGameCommand.class);
+        //if command is make move catch the move
+        MakeMoveCommand makeMoveCommand;
         try {
             switch(command.getCommandType()) {
                 case CONNECT -> connect(command, wsMessageContext);
-                case MAKE_MOVE -> makeMove();
+                case MAKE_MOVE -> makeMove(makeMoveCommand = new Gson().fromJson(json,
+                        MakeMoveCommand.class), wsMessageContext);
                 case LEAVE -> leave(command, wsMessageContext);
                 case RESIGN -> resign(command, wsMessageContext);
             }
@@ -131,8 +140,48 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
     }
 
-    private void makeMove() {
-
+    private void makeMove(MakeMoveCommand makeMoveCommand, WsMessageContext wsMessageContext) throws BadRequestException, DataAccessException, UnauthorizedException, InvalidMoveException, IOException {
+        //get auth
+        AuthData authData = getAuthData(makeMoveCommand.getAuthToken());
+        //get game
+        GameData gameData = getGameData(makeMoveCommand.getGameID());
+        //valid timing?
+        if (gameData.game().isGameOver()) {
+            throw new BadRequestException("game is over");
+        }
+        //who's who
+        //Get username
+        String username = authData.username();
+        //Determine role of said player
+        ChessGame.TeamColor role;
+        if (username.equals(gameData.whiteUsername())) {
+            role = WHITE;
+            if (!role.equals(gameData.game().getTeamTurn())) {
+                throw new BadRequestException("It's not your turn");
+            }
+        }
+        else if (username.equals(gameData.blackUsername())) {
+            role = BLACK;
+            if (!role.equals(gameData.game().getTeamTurn())) {
+                throw new BadRequestException("It's not your turn");
+            }
+        }
+        else {
+            throw new BadRequestException("You cannot move, you are an observer");
+        }
+        //call make move
+        gameData.game().makeMove(makeMoveCommand.getMove());
+        //build notificationMessage
+        NotificationMessage notification = new NotificationMessage(username +
+                "(" + gameData.game().getTeamTurn() + ")" + " moved");
+        //broadcast notification to others and requestor
+        connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
+        //get loadGame
+        LoadGameMessage loadGame = new LoadGameMessage(gameData.game());
+        String loadGameJson = new Gson().toJson(loadGame);
+        //send loadGame
+        connections.broadcast(gameData.gameID(), wsMessageContext.session, loadGame);
+        wsMessageContext.send(loadGameJson);
     }
 
     private void connect(UserGameCommand command, WsMessageContext wsMessageContext) throws DataAccessException, IOException, UnauthorizedException, BadRequestException {
@@ -159,10 +208,10 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         NotificationMessage notification = new NotificationMessage(username + " joined as " + role);
         //broadcast
         connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
-        //get message
+        //get loadGame
         LoadGameMessage loadGame = new LoadGameMessage(gameData.game());
         String loadGameJson = new Gson().toJson(loadGame);
-        //send message
+        //send loadGame
         wsMessageContext.send(loadGameJson);
     }
 }
