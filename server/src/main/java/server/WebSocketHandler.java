@@ -114,7 +114,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.broadcast(gameData.gameID(), null, notification);
     }
 
-    private void leave(UserGameCommand command, WsMessageContext wsMessageContext) throws UnauthorizedException, DataAccessException, BadRequestException, IOException {
+    private void leave(UserGameCommand command, WsMessageContext wsMessageContext) throws
+            UnauthorizedException, DataAccessException, BadRequestException, IOException {
         //get auth
         AuthData authData = getAuthData(command.getAuthToken());
         //get game
@@ -140,7 +141,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
     }
 
-    private void makeMove(MakeMoveCommand makeMoveCommand, WsMessageContext wsMessageContext) throws BadRequestException, DataAccessException, UnauthorizedException, InvalidMoveException, IOException {
+    private void makeMove(MakeMoveCommand makeMoveCommand, WsMessageContext wsMessageContext) throws
+            BadRequestException, DataAccessException, UnauthorizedException, InvalidMoveException, IOException {
         //get auth
         AuthData authData = getAuthData(makeMoveCommand.getAuthToken());
         //get game
@@ -153,16 +155,16 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         //Get username
         String username = authData.username();
         //Determine role of said player
-        ChessGame.TeamColor role;
+        ChessGame.TeamColor thisColor;
         if (username.equals(gameData.whiteUsername())) {
-            role = WHITE;
-            if (!role.equals(gameData.game().getTeamTurn())) {
+            thisColor = WHITE;
+            if (!thisColor.equals(gameData.game().getTeamTurn())) {
                 throw new BadRequestException("It's not your turn");
             }
         }
         else if (username.equals(gameData.blackUsername())) {
-            role = BLACK;
-            if (!role.equals(gameData.game().getTeamTurn())) {
+            thisColor = BLACK;
+            if (!thisColor.equals(gameData.game().getTeamTurn())) {
                 throw new BadRequestException("It's not your turn");
             }
         }
@@ -171,6 +173,8 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         }
         //call make move
         gameData.game().makeMove(makeMoveCommand.getMove());
+        //update gameData
+        gameDAO.updateGame(gameData);
         //build notificationMessage
         NotificationMessage notification = new NotificationMessage(username +
                 "(" + gameData.game().getTeamTurn() + ")" + " moved");
@@ -182,9 +186,56 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         //send loadGame
         connections.broadcast(gameData.gameID(), wsMessageContext.session, loadGame);
         wsMessageContext.send(loadGameJson);
+
+        //identify opponent
+        ChessGame.TeamColor opponentColor;
+        if (username.equals(gameData.whiteUsername())) {
+            opponentColor = BLACK;
+        }
+        else {
+            opponentColor = WHITE;
+        }
+        //if opponentColor is in checkmate -> notify everyone! + mark game over
+        if (gameData.game().isInCheckmate(opponentColor)) {
+            //end game
+            gameData.game().setGameOver(true);
+            //update gameData
+            gameDAO.updateGame(gameData);
+            //build notificationMessage
+            NotificationMessage gameNotification = new NotificationMessage(username +
+                    "(" + gameData.game().getTeamTurn() + ")" + " is in checkMate. That's game.");
+            //broadcast notification to others and requestor
+            connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
+            String gameNotificationJson = new Gson().toJson(gameNotification);
+            wsMessageContext.send(gameNotificationJson);
+        }
+        //else if opponentColor is instalemate -> notify everyone! + mark game over
+        else if (gameData.game().isInStalemate(opponentColor)) {
+            //end game
+            gameData.game().setGameOver(true);
+            //update gameData
+            gameDAO.updateGame(gameData);
+            //build notificationMessage
+            NotificationMessage gameNotification = new NotificationMessage("Stalemate. That's game.");
+            //broadcast notification to others and requestor
+            connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
+            String gameNotificationJson = new Gson().toJson(gameNotification);
+            wsMessageContext.send(gameNotificationJson);
+        }
+        //else if opponentColor is in Check -> notify everyone! + game continues
+        else if (gameData.game().isInCheck(opponentColor)) {
+            //build notificationMessage
+            NotificationMessage gameNotification = new NotificationMessage(username +
+                    "(" + gameData.game().getTeamTurn() + ")" + " is in check.");
+            //broadcast notification to others and requestor
+            connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
+            String gameNotificationJson = new Gson().toJson(gameNotification);
+            wsMessageContext.send(gameNotificationJson);
+        }
     }
 
-    private void connect(UserGameCommand command, WsMessageContext wsMessageContext) throws DataAccessException, IOException, UnauthorizedException, BadRequestException {
+    private void connect(UserGameCommand command, WsMessageContext wsMessageContext) throws
+            DataAccessException, IOException, UnauthorizedException, BadRequestException {
         //get auth
         AuthData authData = getAuthData(command.getAuthToken());
         //get game
