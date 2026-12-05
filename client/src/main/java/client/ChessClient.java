@@ -2,10 +2,12 @@ package client;
 
 import chess.ChessBoard;
 import chess.ChessGame;
+import com.google.gson.Gson;
 import model.AuthData;
 import model.GameData;
 import model.UserData;
 import ui.BoardDrawer;
+import websocket.commands.UserGameCommand;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -16,6 +18,7 @@ public class ChessClient {
     private String authToken;
     private HashMap<Integer, Integer> games = new HashMap<>();
     private State state = State.LOGGED_OUT;
+    private WebSocketFacade ws;
 
     private String preHelp() {
         return "register <USERNAME> <PASSWORD> <EMAIL> - create an account\n"
@@ -147,13 +150,18 @@ public class ChessClient {
             }
             BoardDrawer.drawBoard(board, teamColor);
             state = State.IN_GAME;
+            ws = new WebSocketFacade();
+            UserGameCommand connectCommand = new UserGameCommand(UserGameCommand.CommandType.CONNECT,
+                    authToken, games.get(gameNumber));
+            String connectJson = new Gson().toJson(connectCommand);
+            ws.send(connectJson);
             return "Game joined successfully";
-        }
-        catch (ResponseException rE) {
-            return "Play game failed: Try again";
         }
         catch (NumberFormatException nFE) {
             return "Play game failed: Enter your game number as a digit";
+        }
+        catch (Exception rE) {
+            return "Play game failed: Try again";
         }
     }
 
