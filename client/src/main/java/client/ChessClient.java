@@ -15,6 +15,7 @@ public class ChessClient {
     private ServerFacade serverFacade;
     private String authToken;
     private HashMap<Integer, Integer> games = new HashMap<>();
+    private State state = State.LOGGED_OUT;
 
     private String preHelp() {
         return "register <USERNAME> <PASSWORD> <EMAIL> - create an account\n"
@@ -32,6 +33,19 @@ public class ChessClient {
                 + "help - get help\n";
     }
 
+    private String gameHelp() {
+        return "redraw - redraw the game\n"
+                + "leave - leave game\n"
+                + "move <START> <FINISH> - move\n"
+                + "resign - forfeit game\n"
+                + "highlight - highlight\n"
+                + "help - get help\n";
+    }
+
+    public State getState() {
+        return state;
+    }
+
     private String register (String[] tokens) {
         try {
             if (tokens.length != 4) {
@@ -39,6 +53,7 @@ public class ChessClient {
             }
             AuthData auth = serverFacade.register(new UserData(tokens[1], tokens[2], tokens[3]));
             authToken = auth.authToken();
+            state = State.LOGGED_IN;
             return "Registration success. Welcome " + tokens[1];
         }
         catch (ResponseException rE) {
@@ -53,6 +68,7 @@ public class ChessClient {
             }
             AuthData auth = serverFacade.login(tokens[1], tokens[2]);
             authToken = auth.authToken();
+            state = State.LOGGED_IN;
             return "Login success. Welcome " + tokens[1];
         }
         catch (ResponseException rE) {
@@ -64,6 +80,7 @@ public class ChessClient {
         try {
             serverFacade.logout(authToken);
             authToken = null;
+            state = State.LOGGED_OUT;
             return "Logout success. Goodbye ";
         }
         catch (ResponseException rE) {
@@ -129,6 +146,7 @@ public class ChessClient {
             else { teamColor = ChessGame.TeamColor.BLACK;
             }
             BoardDrawer.drawBoard(board, teamColor);
+            state = State.IN_GAME;
             return "Game joined successfully";
         }
         catch (ResponseException rE) {
@@ -152,6 +170,7 @@ public class ChessClient {
             ChessBoard board = new ChessBoard();
             board.resetBoard();
             BoardDrawer.drawBoard(board, ChessGame.TeamColor.WHITE);
+            state = State.IN_GAME;
             return "Observing game: " + gameNumber;
         }
         catch (NumberFormatException nFE) {
@@ -195,14 +214,21 @@ public class ChessClient {
         };
     }
 
+    public String gameplayEval (String[] tokens) {
+        return switch (tokens[0]) {
+            case "help" -> gameHelp();
+            case "quit" -> "Goodbye";
+            default -> "Unknown command. Type help.";
+        };
+    }
+
     public String eval (String input) {
         String[] tokens = input.split(" ");
-        if (!isLoggedIn()) {
-            return preloginEval(tokens);
-        }
-        else {
-            return postloginEval(tokens);
-        }
+        return switch (state) {
+            case LOGGED_OUT -> preloginEval(tokens);
+            case LOGGED_IN -> postloginEval(tokens);
+            case IN_GAME -> gameplayEval(tokens);
+        };
     }
 
     public boolean isLoggedIn () {

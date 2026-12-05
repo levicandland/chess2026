@@ -11,11 +11,10 @@ public class ClientMain {
         String input = "";
         ChessClient client = new ChessClient (8080);
         while (!input.equals("quit")){
-            if (client.isLoggedIn()) {
-                System.out.print("[LOGGED_IN]>>> ");
-            }
-            else {
-                System.out.print("[LOGGED_OUT or NOT_REGISTERED]>>> ");
+            switch (client.getState()) {
+                case LOGGED_OUT -> System.out.print("[LOGGED_OUT or NOT_REGISTERED]>>> ");
+                case LOGGED_IN -> System.out.print("[LOGGED_IN]>>> ");
+                case IN_GAME -> System.out.print("[IN_GAME]>>> ");
             }
             input = scanner.nextLine();
             System.out.println(client.eval(input));
