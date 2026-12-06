@@ -9,6 +9,7 @@ import model.UserData;
 import ui.BoardDrawer;
 import websocket.commands.UserGameCommand;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.util.Collection;
@@ -258,6 +259,9 @@ public class ChessClient implements ServerMessageObserver{
         if (message instanceof LoadGameMessage loadGame) {
             currentGame = loadGame.getGame();
             BoardDrawer.drawBoard(currentGame.getBoard(), teamColor);
+        }
+        else if (message instanceof NotificationMessage notification) {
+            System.out.println(notification.getMessage());
         }
     }
 }

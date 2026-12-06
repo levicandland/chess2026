@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import jakarta.websocket.*;
 import websocket.messages.LoadGameMessage;
+import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
 import java.net.URI;
@@ -27,7 +28,10 @@ public class WebSocketFacade extends Endpoint {
                             LoadGameMessage loadGame = gson.fromJson(message, LoadGameMessage.class);
                             observer.notify(loadGame);
                         }
-                        case NOTIFICATION -> System.out.println("got notification");
+                        case NOTIFICATION -> {
+                            NotificationMessage notification = gson.fromJson(message, NotificationMessage.class);
+                            observer.notify(notification);
+                        }
                         case ERROR -> System.out.println("got error");
                     }
                 }
