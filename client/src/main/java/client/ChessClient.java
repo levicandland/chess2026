@@ -8,17 +8,21 @@ import model.GameData;
 import model.UserData;
 import ui.BoardDrawer;
 import websocket.commands.UserGameCommand;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.ServerMessage;
 
 import java.util.Collection;
 import java.util.HashMap;
 
-public class ChessClient {
+public class ChessClient implements ServerMessageObserver{
 
     private ServerFacade serverFacade;
     private String authToken;
     private HashMap<Integer, Integer> games = new HashMap<>();
     private State state = State.LOGGED_OUT;
     private WebSocketFacade ws;
+    private ChessGame.TeamColor teamColor;
+    private ChessGame currentGame;
 
     private String preHelp() {
         return "register <USERNAME> <PASSWORD> <EMAIL> - create an account\n"
@@ -142,15 +146,16 @@ public class ChessClient {
             serverFacade.joinGame(authToken, tokens[2].toUpperCase(), games.get(gameNumber));
             ChessBoard board = new ChessBoard();
             board.resetBoard();
-            ChessGame.TeamColor teamColor;
+            //ChessGame.TeamColor teamColor;
             if (tokens[2].toUpperCase().equals("WHITE")) {
                 teamColor = ChessGame.TeamColor.WHITE;
             }
-            else { teamColor = ChessGame.TeamColor.BLACK;
+            else {
+                teamColor = ChessGame.TeamColor.BLACK;
             }
-            BoardDrawer.drawBoard(board, teamColor);
+            //BoardDrawer.drawBoard(board, teamColor);
             state = State.IN_GAME;
-            ws = new WebSocketFacade();
+            ws = new WebSocketFacade(this);
             UserGameCommand connectCommand = new UserGameCommand(UserGameCommand.CommandType.CONNECT,
                     authToken, games.get(gameNumber));
             String connectJson = new Gson().toJson(connectCommand);
@@ -245,6 +250,14 @@ public class ChessClient {
         }
         else {
             return false;
+        }
+    }
+
+    @Override
+    public void notify(ServerMessage message) {
+        if (message instanceof LoadGameMessage loadGame) {
+            currentGame = loadGame.getGame();
+            BoardDrawer.drawBoard(currentGame.getBoard(), teamColor);
         }
     }
 }

@@ -1,6 +1,7 @@
 package server;
 
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import org.eclipse.jetty.websocket.api.Session;
 import websocket.messages.ServerMessage;
 
@@ -12,6 +13,7 @@ import java.util.Map;
 public class ConnectionManager {
 
     private final Map<Integer, Set<Session>> connections = new ConcurrentHashMap<>();
+    private final Gson gson = new GsonBuilder().enableComplexMapKeySerialization().create();
 
     public void add (Integer gameID, Session session) {
         //find table at gameID on chart
@@ -43,7 +45,7 @@ public class ConnectionManager {
             return;
         }
         // package message
-        String json = new Gson().toJson(message);
+        String json = gson.toJson(message);
         //for each session in table
         for(Session session : table) {
             //except this one

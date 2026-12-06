@@ -1,21 +1,39 @@
 package client;
 
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import jakarta.websocket.*;
+import websocket.messages.LoadGameMessage;
+import websocket.messages.ServerMessage;
 
 import java.net.URI;
 
 public class WebSocketFacade extends Endpoint {
 
     public Session session;
+    private final Gson gson = new GsonBuilder().enableComplexMapKeySerialization().create();
 
-    public WebSocketFacade() throws Exception {
+    public WebSocketFacade(ServerMessageObserver observer) throws Exception {
         URI uri = new URI("ws://localhost:8080/ws");
         WebSocketContainer container = ContainerProvider.getWebSocketContainer();
         this.session = container.connectToServer(this, uri);
 
         this.session.addMessageHandler(new MessageHandler.Whole<String>() {
             public void onMessage(String message) {
-                System.out.println(message);
+                try {
+                    ServerMessage serverMessage = gson.fromJson(message, ServerMessage.class);
+                    switch (serverMessage.getServerMessageType()) {
+                        case LOAD_GAME -> {
+                            LoadGameMessage loadGame = gson.fromJson(message, LoadGameMessage.class);
+                            observer.notify(loadGame);
+                        }
+                        case NOTIFICATION -> System.out.println("got notification");
+                        case ERROR -> System.out.println("got error");
+                    }
+                }
+                catch (Exception e) {
+                    System.out.println("message error: " + e.getMessage());
+                }
             }
         });
     }

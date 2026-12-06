@@ -3,6 +3,7 @@ package server;
 import chess.ChessGame;
 import chess.InvalidMoveException;
 import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 import dataaccess.AuthDAO;
 import dataaccess.DataAccessException;
 import dataaccess.GameDAO;
@@ -28,6 +29,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
     private final AuthDAO authDAO;
     private final GameDAO gameDAO;
     private final ConnectionManager connections = new ConnectionManager();
+    private final Gson gson = new GsonBuilder().enableComplexMapKeySerialization().create();
 
     public WebSocketHandler (AuthDAO authDAO, GameDAO gameDAO) {
         //make this parameter mine
@@ -50,13 +52,13 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         //get text
         String json = wsMessageContext.message();
         //turn text into java object
-        UserGameCommand command = new Gson().fromJson(json, UserGameCommand.class);
+        UserGameCommand command = gson.fromJson(json, UserGameCommand.class);
         //if command is make move catch the move
         MakeMoveCommand makeMoveCommand;
         try {
             switch(command.getCommandType()) {
                 case CONNECT -> connect(command, wsMessageContext);
-                case MAKE_MOVE -> makeMove(makeMoveCommand = new Gson().fromJson(json,
+                case MAKE_MOVE -> makeMove(makeMoveCommand = gson.fromJson(json,
                         MakeMoveCommand.class), wsMessageContext);
                 case LEAVE -> leave(command, wsMessageContext);
                 case RESIGN -> resign(command, wsMessageContext);
@@ -65,7 +67,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             //error message
             ErrorMessage error = new ErrorMessage("Error: " + e.getMessage());
             //package message
-            String errorJson = new Gson().toJson(error);
+            String errorJson = gson.toJson(error);
             //send message
             wsMessageContext.send(errorJson);
         }
@@ -182,7 +184,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
         //get loadGame
         LoadGameMessage loadGame = new LoadGameMessage(gameData.game());
-        String loadGameJson = new Gson().toJson(loadGame);
+        String loadGameJson = gson.toJson(loadGame);
         //send loadGame
         connections.broadcast(gameData.gameID(), wsMessageContext.session, loadGame);
         wsMessageContext.send(loadGameJson);
@@ -206,7 +208,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                     "(" + gameData.game().getTeamTurn() + ")" + " is in checkMate. That's game.");
             //broadcast notification to others and requestor
             connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
-            String gameNotificationJson = new Gson().toJson(gameNotification);
+            String gameNotificationJson = gson.toJson(gameNotification);
             wsMessageContext.send(gameNotificationJson);
         }
         //else if opponentColor is instalemate -> notify everyone! + mark game over
@@ -219,7 +221,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             NotificationMessage gameNotification = new NotificationMessage("Stalemate. That's game.");
             //broadcast notification to others and requestor
             connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
-            String gameNotificationJson = new Gson().toJson(gameNotification);
+            String gameNotificationJson = gson.toJson(gameNotification);
             wsMessageContext.send(gameNotificationJson);
         }
         //else if opponentColor is in Check -> notify everyone! + game continues
@@ -229,7 +231,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
                     "(" + gameData.game().getTeamTurn() + ")" + " is in check.");
             //broadcast notification to others and requestor
             connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
-            String gameNotificationJson = new Gson().toJson(gameNotification);
+            String gameNotificationJson = gson.toJson(gameNotification);
             wsMessageContext.send(gameNotificationJson);
         }
     }
@@ -261,7 +263,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
         //get loadGame
         LoadGameMessage loadGame = new LoadGameMessage(gameData.game());
-        String loadGameJson = new Gson().toJson(loadGame);
+        String loadGameJson = gson.toJson(loadGame);
         //send loadGame
         wsMessageContext.send(loadGameJson);
     }
