@@ -2,6 +2,7 @@ package client;
 
 import chess.ChessBoard;
 import chess.ChessGame;
+import chess.ChessPosition;
 import com.google.gson.Gson;
 import model.AuthData;
 import model.GameData;
@@ -276,6 +277,18 @@ public class ChessClient implements ServerMessageObserver{
         else {
             return false;
         }
+    }
+
+    private ChessPosition parsePosition(String text) {
+        //extract letter and digit
+        char letter = text.charAt(0);
+        char digit = text.charAt(1);
+        //traslate to row and col
+        int col = letter - 'a' + 1;
+        int row = digit - '0';
+        //translate to position
+        return new ChessPosition(row, col);
+
     }
 
     @Override
