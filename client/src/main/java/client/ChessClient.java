@@ -25,6 +25,7 @@ public class ChessClient implements ServerMessageObserver{
     private WebSocketFacade ws;
     private ChessGame.TeamColor teamColor;
     private ChessGame currentGame;
+    private Integer currentID;
 
     private String preHelp() {
         return "register <USERNAME> <PASSWORD> <EMAIL> - create an account\n"
@@ -157,9 +158,10 @@ public class ChessClient implements ServerMessageObserver{
             }
             //BoardDrawer.drawBoard(board, teamColor);
             state = State.IN_GAME;
+            currentID = games.get(gameNumber);
             ws = new WebSocketFacade(this);
             UserGameCommand connectCommand = new UserGameCommand(UserGameCommand.CommandType.CONNECT,
-                    authToken, games.get(gameNumber));
+                    authToken, currentID);
             String connectJson = new Gson().toJson(connectCommand);
             ws.send(connectJson);
             return "Game joined successfully";
@@ -190,6 +192,25 @@ public class ChessClient implements ServerMessageObserver{
         }
         catch (NumberFormatException nFE) {
             return "Play game failed: Enter your game number as a digit";
+        }
+    }
+
+    private String redraw (String[] tokens) {
+            BoardDrawer.drawBoard(currentGame.getBoard(), teamColor);
+            return "";
+    }
+
+    private String leave (String[] tokens) {
+       try {
+           UserGameCommand leaveCommand = new UserGameCommand(UserGameCommand.CommandType.LEAVE,
+                   authToken, currentID);
+           String connectJson = new Gson().toJson(leaveCommand);
+           ws.send(connectJson);
+           state = State.LOGGED_IN;
+           return "you left the game";
+       }
+       catch (Exception e) {
+           return "Error: " + e.getMessage();
         }
     }
 
@@ -232,11 +253,9 @@ public class ChessClient implements ServerMessageObserver{
     public String gameplayEval (String[] tokens) {
         return switch (tokens[0]) {
             case "help" -> gameHelp();
+            case "redraw" -> redraw(tokens);
+            case "leave" -> leave(tokens);
             case "quit" -> "Goodbye";
-            case "redraw" -> {
-                BoardDrawer.drawBoard(currentGame.getBoard(), teamColor);
-                yield "";
-            }
             default -> "Unknown command. Type help.";
         };
     }

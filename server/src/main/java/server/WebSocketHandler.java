@@ -138,7 +138,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         //remove from chart
         connections.remove(gameData.gameID(), wsMessageContext.session);
         //notification
-        NotificationMessage notification = new NotificationMessage(username + "left the game");
+        NotificationMessage notification = new NotificationMessage(username + " left the game");
         //broadcast
         connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
     }
