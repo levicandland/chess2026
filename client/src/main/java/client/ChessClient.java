@@ -233,6 +233,10 @@ public class ChessClient implements ServerMessageObserver{
         return switch (tokens[0]) {
             case "help" -> gameHelp();
             case "quit" -> "Goodbye";
+            case "redraw" -> {
+                BoardDrawer.drawBoard(currentGame.getBoard(), teamColor);
+                yield "";
+            }
             default -> "Unknown command. Type help.";
         };
     }
