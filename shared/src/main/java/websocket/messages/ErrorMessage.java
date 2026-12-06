@@ -10,4 +10,8 @@ public class ErrorMessage extends ServerMessage{
         //put error text on shelf
         this.errorMessage = errorMessage;
     }
+
+    public String getErrorMessage() {
+        return errorMessage;
+    }
 }

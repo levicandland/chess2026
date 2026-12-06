@@ -3,6 +3,7 @@ package client;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import jakarta.websocket.*;
+import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
@@ -32,7 +33,10 @@ public class WebSocketFacade extends Endpoint {
                             NotificationMessage notification = gson.fromJson(message, NotificationMessage.class);
                             observer.notify(notification);
                         }
-                        case ERROR -> System.out.println("got error");
+                        case ERROR -> {
+                            ErrorMessage error = gson.fromJson(message, ErrorMessage.class);
+                            observer.notify(error);
+                        }
                     }
                 }
                 catch (Exception e) {

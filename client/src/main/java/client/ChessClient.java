@@ -8,6 +8,7 @@ import model.GameData;
 import model.UserData;
 import ui.BoardDrawer;
 import websocket.commands.UserGameCommand;
+import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
@@ -262,6 +263,9 @@ public class ChessClient implements ServerMessageObserver{
         }
         else if (message instanceof NotificationMessage notification) {
             System.out.println(notification.getMessage());
+        }
+        else if (message instanceof ErrorMessage error) {
+            System.out.println(error.getErrorMessage());
         }
     }
 }
