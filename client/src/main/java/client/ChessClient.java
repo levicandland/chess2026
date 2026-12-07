@@ -2,12 +2,14 @@ package client;
 
 import chess.ChessBoard;
 import chess.ChessGame;
+import chess.ChessMove;
 import chess.ChessPosition;
 import com.google.gson.Gson;
 import model.AuthData;
 import model.GameData;
 import model.UserData;
 import ui.BoardDrawer;
+import websocket.commands.MakeMoveCommand;
 import websocket.commands.UserGameCommand;
 import websocket.messages.ErrorMessage;
 import websocket.messages.LoadGameMessage;
@@ -215,6 +217,24 @@ public class ChessClient implements ServerMessageObserver{
         }
     }
 
+    private String move (String[] tokens) {
+        try{
+            if (tokens.length != 3) {
+                return "Usage: move <START_POSITION> <END_POSITION>";
+            }
+            ChessPosition startPosition = parsePosition(tokens[1]);
+            ChessPosition endPosition = parsePosition(tokens[2]);
+            ChessMove chessMove = new ChessMove(startPosition, endPosition, null);
+            MakeMoveCommand moveCommand = new MakeMoveCommand(chessMove, authToken, currentID);
+            String moveJson = new Gson().toJson(moveCommand);
+            ws.send(moveJson);
+            return "";
+        }
+        catch (Exception e) {
+            return "Error: " + e.getMessage();
+        }
+    }
+
     private String playerInterpreter (String teamUsername) {
         if (teamUsername == null) {
             return "(empty)";
@@ -256,6 +276,7 @@ public class ChessClient implements ServerMessageObserver{
             case "help" -> gameHelp();
             case "redraw" -> redraw(tokens);
             case "leave" -> leave(tokens);
+            case "move" -> move(tokens);
             case "quit" -> "Goodbye";
             default -> "Unknown command. Type help.";
         };
