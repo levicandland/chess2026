@@ -5,6 +5,9 @@ import chess.ChessGame;
 import chess.ChessPiece;
 import chess.ChessPosition;
 
+import java.util.HashSet;
+import java.util.Set;
+
 public class BoardDrawer {
 
     private static String pieceInterpreter (ChessPiece piece) {
@@ -35,7 +38,7 @@ public class BoardDrawer {
         }
     }
 
-    public static void drawBoard(ChessBoard board, ChessGame.TeamColor color) {
+    public static void drawBoard(ChessBoard board, ChessGame.TeamColor color, Set<ChessPosition> highlights) {
         //check perspective
         boolean isWhite = (color == ChessGame.TeamColor.WHITE);
         //header relative to perspective
@@ -66,7 +69,10 @@ public class BoardDrawer {
                 }
                 //pieces and squares colors
                 ChessPiece piece = board.getPiece(new ChessPosition(row, col));
-                if ((row + col) %2 == 0) {
+                if (highlights.contains(new ChessPosition(row, col))) {
+                    System.out.print(EscapeSequences.SET_BG_COLOR_YELLOW);
+                }
+                else if ((row + col) %2 == 0) {
                     System.out.print(EscapeSequences.SET_BG_COLOR_DARK_GREEN);
                 }
                 else {
@@ -78,5 +84,9 @@ public class BoardDrawer {
             }
             System.out.print("\n");
         }
+    }
+
+    public static void drawBoard(ChessBoard board, ChessGame.TeamColor color) {
+        drawBoard(board, color, new HashSet<>());
     }
 }

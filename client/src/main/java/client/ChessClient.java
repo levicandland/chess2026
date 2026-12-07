@@ -13,9 +13,7 @@ import websocket.messages.LoadGameMessage;
 import websocket.messages.NotificationMessage;
 import websocket.messages.ServerMessage;
 
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Scanner;
+import java.util.*;
 
 public class ChessClient implements ServerMessageObserver{
 
@@ -265,6 +263,22 @@ public class ChessClient implements ServerMessageObserver{
         }
     }
 
+    private String highlightMoves(String[] tokens) {
+        try {
+            ChessPosition piecePosition = parsePosition(tokens[1]);
+            Collection<ChessMove> validMoves = currentGame.validMoves(piecePosition);
+            Set<ChessPosition> endSqrs = new HashSet<>();
+            for (ChessMove validMove : validMoves) {
+                endSqrs.add(validMove.getEndPosition());
+            }
+            BoardDrawer.drawBoard(currentGame.getBoard(), teamColor, endSqrs);
+            return "";
+        }
+        catch (Exception e) {
+            return "Error: " + e.getMessage();
+        }
+    }
+
     private String playerInterpreter (String teamUsername) {
         if (teamUsername == null) {
             return "(empty)";
@@ -308,6 +322,7 @@ public class ChessClient implements ServerMessageObserver{
             case "leave" -> leave(tokens);
             case "move" -> move(tokens);
             case "resign" -> resign(tokens);
+            case "highlight" -> highlightMoves(tokens);
             case "quit" -> "Goodbye";
             default -> "Unknown command. Type help.";
         };
