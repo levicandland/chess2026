@@ -1,6 +1,7 @@
 package server;
 
 import chess.ChessGame;
+import chess.ChessPosition;
 import chess.InvalidMoveException;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -178,8 +179,17 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         //update gameData
         gameDAO.updateGame(gameData);
         //build notificationMessage
+        ChessGame.TeamColor paren;
+        if (gameData.game().getTeamTurn() == ChessGame.TeamColor.WHITE) {
+            paren = ChessGame.TeamColor.BLACK;
+        }
+        else {
+            paren = ChessGame.TeamColor.WHITE;
+        }
         NotificationMessage notification = new NotificationMessage(username +
-                "(" + gameData.game().getTeamTurn() + ")" + " moved");
+                "(" + paren + ")" + " moved from "
+                + positionParser(makeMoveCommand.getMove().getStartPosition()) + " to "
+                + positionParser(makeMoveCommand.getMove().getEndPosition()));
         //broadcast notification to others and requestor
         connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
         //get loadGame
@@ -204,8 +214,15 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             //update gameData
             gameDAO.updateGame(gameData);
             //build notificationMessage
+            ChessGame.TeamColor paren;
+            if (gameData.game().getTeamTurn() == ChessGame.TeamColor.WHITE) {
+                paren = ChessGame.TeamColor.BLACK;
+            }
+            else {
+                paren = ChessGame.TeamColor.WHITE;
+            }
             NotificationMessage gameNotification = new NotificationMessage(username +
-                    "(" + gameData.game().getTeamTurn() + ")" + " is in checkMate. That's game.");
+                    "(" + paren + ")" + " is in checkMate. That's game.");
             //broadcast notification to others and requestor
             connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
             String gameNotificationJson = gson.toJson(gameNotification);
@@ -227,8 +244,15 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         //else if opponentColor is in Check -> notify everyone! + game continues
         else if (gameData.game().isInCheck(opponentColor)) {
             //build notificationMessage
+            ChessGame.TeamColor paren;
+            if (gameData.game().getTeamTurn() == ChessGame.TeamColor.WHITE) {
+                paren = ChessGame.TeamColor.BLACK;
+            }
+            else {
+                paren = ChessGame.TeamColor.WHITE;
+            }
             NotificationMessage gameNotification = new NotificationMessage(username +
-                    "(" + gameData.game().getTeamTurn() + ")" + " is in check.");
+                    "(" + paren + ")" + " is in check.");
             //broadcast notification to others and requestor
             connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
             String gameNotificationJson = gson.toJson(gameNotification);
@@ -266,5 +290,11 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         String loadGameJson = gson.toJson(loadGame);
         //send loadGame
         wsMessageContext.send(loadGameJson);
+    }
+
+    private String positionParser(ChessPosition position) {
+        int col = position.getColumn();
+        char letter = (char) ('a' + col - 1);
+        return "" + letter + position.getRow();
     }
 }
