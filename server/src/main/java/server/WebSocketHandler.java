@@ -214,8 +214,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             //update gameData
             gameDAO.updateGame(gameData);
             //build notificationMessage
-            NotificationMessage gameNotification = new NotificationMessage(username +
-                    "(" + paren + ")" + " is in checkMate. That's game.");
+            NotificationMessage gameNotification = new NotificationMessage(gameData.game().getTeamTurn() + " is in checkMate. That's game.");
             //broadcast notification to others and requestor
             connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
             String gameNotificationJson = gson.toJson(gameNotification);
@@ -237,8 +236,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         //else if opponentColor is in Check -> notify everyone! + game continues
         else if (gameData.game().isInCheck(opponentColor)) {
             //build notificationMessage
-            NotificationMessage gameNotification = new NotificationMessage(username +
-                    "(" + paren + ")" + " is in check.");
+            NotificationMessage gameNotification = new NotificationMessage(gameData.game().getTeamTurn() + " is in check.");
             //broadcast notification to others and requestor
             connections.broadcast(gameData.gameID(), wsMessageContext.session, notification);
             String gameNotificationJson = gson.toJson(gameNotification);

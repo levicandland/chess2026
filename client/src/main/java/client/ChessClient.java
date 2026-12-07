@@ -275,7 +275,7 @@ public class ChessClient implements ServerMessageObserver{
             return "";
         }
         catch (Exception e) {
-            return "Error: " + e.getMessage();
+            return "Error: invalid command or position";
         }
     }
 
