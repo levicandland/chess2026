@@ -15,6 +15,7 @@ import websocket.messages.ServerMessage;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.Scanner;
 
 public class ChessClient implements ServerMessageObserver{
 
@@ -236,6 +237,27 @@ public class ChessClient implements ServerMessageObserver{
         }
     }
 
+    private String resign(String[] tokens) {
+        try {
+            System.out.print("Are you sure you want to resign? (answer yes/no)");
+            String response = new Scanner(System.in).nextLine();
+            if ((!response.equalsIgnoreCase("yes") && (!response.equalsIgnoreCase("no")))) {
+                return "Answer: yes/no";
+            }
+            if (!response.equalsIgnoreCase("yes")) {
+                return "Resignation cancelled";
+            }
+            UserGameCommand resignCommand = new UserGameCommand(UserGameCommand.CommandType.RESIGN,
+                    authToken, currentID);
+            String resignJson = new Gson().toJson(resignCommand);
+            ws.send(resignJson);
+            return "";
+        }
+        catch (Exception e) {
+            return "Error: " + e.getMessage();
+        }
+    }
+
     private String playerInterpreter (String teamUsername) {
         if (teamUsername == null) {
             return "(empty)";
@@ -278,6 +300,7 @@ public class ChessClient implements ServerMessageObserver{
             case "redraw" -> redraw(tokens);
             case "leave" -> leave(tokens);
             case "move" -> move(tokens);
+            case "resign" -> resign(tokens);
             case "quit" -> "Goodbye";
             default -> "Unknown command. Type help.";
         };

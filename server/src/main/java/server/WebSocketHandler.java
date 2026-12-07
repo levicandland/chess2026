@@ -111,7 +111,7 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         //update gameData
         gameDAO.updateGame(gameData);
         //notify
-        NotificationMessage notification = new NotificationMessage(username + "resigned");
+        NotificationMessage notification = new NotificationMessage(username + " resigned");
         //broadcast
         connections.broadcast(gameData.gameID(), null, notification);
     }
