@@ -214,13 +214,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
             //update gameData
             gameDAO.updateGame(gameData);
             //build notificationMessage
-            ChessGame.TeamColor paren;
-            if (gameData.game().getTeamTurn() == ChessGame.TeamColor.WHITE) {
-                paren = ChessGame.TeamColor.BLACK;
-            }
-            else {
-                paren = ChessGame.TeamColor.WHITE;
-            }
             NotificationMessage gameNotification = new NotificationMessage(username +
                     "(" + paren + ")" + " is in checkMate. That's game.");
             //broadcast notification to others and requestor
@@ -244,13 +237,6 @@ public class WebSocketHandler implements WsConnectHandler, WsMessageHandler, WsC
         //else if opponentColor is in Check -> notify everyone! + game continues
         else if (gameData.game().isInCheck(opponentColor)) {
             //build notificationMessage
-            ChessGame.TeamColor paren;
-            if (gameData.game().getTeamTurn() == ChessGame.TeamColor.WHITE) {
-                paren = ChessGame.TeamColor.BLACK;
-            }
-            else {
-                paren = ChessGame.TeamColor.WHITE;
-            }
             NotificationMessage gameNotification = new NotificationMessage(username +
                     "(" + paren + ")" + " is in check.");
             //broadcast notification to others and requestor

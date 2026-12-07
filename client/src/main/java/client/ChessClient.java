@@ -45,9 +45,9 @@ public class ChessClient implements ServerMessageObserver{
     private String gameHelp() {
         return "redraw - redraw the game\n"
                 + "leave - leave game\n"
-                + "move <START> <FINISH> - move\n"
+                + "move <START_POSITION> <END_POSITION> option: <PROMO_PIECE> - move\n"
                 + "resign - forfeit game\n"
-                + "highlight - highlight\n"
+                + "highlight <POSITION> - highlight\n"
                 + "help - get help\n";
     }
 
@@ -360,6 +360,7 @@ public class ChessClient implements ServerMessageObserver{
 
     @Override
     public void notify(ServerMessage message) {
+        System.out.println();
         if (message instanceof LoadGameMessage loadGame) {
             currentGame = loadGame.getGame();
             BoardDrawer.drawBoard(currentGame.getBoard(), teamColor);
@@ -370,5 +371,6 @@ public class ChessClient implements ServerMessageObserver{
         else if (message instanceof ErrorMessage error) {
             System.out.println(error.getErrorMessage());
         }
+        System.out.print("[IN_GAME]>>>");
     }
 }
