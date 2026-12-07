@@ -337,15 +337,6 @@ public class ChessClient implements ServerMessageObserver{
         };
     }
 
-    public boolean isLoggedIn () {
-        if (authToken != null) {
-            return true;
-        }
-        else {
-            return false;
-        }
-    }
-
     private ChessPosition parsePosition(String text) {
         //extract letter and digit
         char letter = text.charAt(0);
