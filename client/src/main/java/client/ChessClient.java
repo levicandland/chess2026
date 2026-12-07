@@ -185,14 +185,21 @@ public class ChessClient implements ServerMessageObserver{
                 return "Error: game not listed / game does not exist";
             }
             //draw board
-            ChessBoard board = new ChessBoard();
-            board.resetBoard();
-            BoardDrawer.drawBoard(board, ChessGame.TeamColor.WHITE);
+            teamColor = ChessGame.TeamColor.WHITE;
+            currentID = games.get(gameNumber);
             state = State.IN_GAME;
+            ws = new WebSocketFacade(this);
+            UserGameCommand connectCommand = new UserGameCommand(UserGameCommand.CommandType.CONNECT,
+                    authToken, currentID);
+            String connectJson = new Gson().toJson(connectCommand);
+            ws.send(connectJson);
             return "Observing game: " + gameNumber;
         }
         catch (NumberFormatException nFE) {
             return "Play game failed: Enter your game number as a digit";
+        }
+        catch (Exception e) {
+            return "Error: " + e.getMessage();
         }
     }
 
