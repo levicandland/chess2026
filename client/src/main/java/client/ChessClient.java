@@ -1,9 +1,6 @@
 package client;
 
-import chess.ChessBoard;
-import chess.ChessGame;
-import chess.ChessMove;
-import chess.ChessPosition;
+import chess.*;
 import com.google.gson.Gson;
 import model.AuthData;
 import model.GameData;
@@ -219,12 +216,16 @@ public class ChessClient implements ServerMessageObserver{
 
     private String move (String[] tokens) {
         try{
-            if (tokens.length != 3) {
-                return "Usage: move <START_POSITION> <END_POSITION>";
+            if (tokens.length < 3 || tokens.length > 4) {
+                return "Usage: move <START_POSITION> <END_POSITION> OPTION:<PROMOTION_PIECE>";
+            }
+            ChessPiece.PieceType promoPiece = null;
+            if (tokens.length == 4){
+                promoPiece = ChessPiece.PieceType.valueOf(tokens[3].toUpperCase());
             }
             ChessPosition startPosition = parsePosition(tokens[1]);
             ChessPosition endPosition = parsePosition(tokens[2]);
-            ChessMove chessMove = new ChessMove(startPosition, endPosition, null);
+            ChessMove chessMove = new ChessMove(startPosition, endPosition, promoPiece);
             MakeMoveCommand moveCommand = new MakeMoveCommand(chessMove, authToken, currentID);
             String moveJson = new Gson().toJson(moveCommand);
             ws.send(moveJson);
